@@ -119,8 +119,9 @@ static void                     Dma2D_Dma2D1_IsrHandler ( void );
 /** Count of color modes supported by the output (ARGB8888 - ARGB4444) */
 #define DMA2D_OUTPUT_COLOR_MODE_CNT     ( (uint32_t)DMA2D_COLOR_MODE_ARGB4444 + 1u )
 
-/** Size of 16-bit and 32-bit pixel in bits (alignment of the addresses) */
+/** Size of 16-bit, 24-bit and 32-bit pixel in bits (alignment of the addresses) */
 #define DMA2D_PIXEL_BITS_16             ( 16u )
+#define DMA2D_PIXEL_BITS_24             ( 24u )
 #define DMA2D_PIXEL_BITS_32             ( 32u )
 
 /** Alignment of 16-bit and 32-bit pixel addresses in bytes */
@@ -129,6 +130,9 @@ static void                     Dma2D_Dma2D1_IsrHandler ( void );
 
 /** Maximal dead time (8-bit AMTCR.DT field) */
 #define DMA2D_DEAD_TIME_MAX             ( 0xFFu )
+
+/** Default interrupt priority (the lowest one) */
+#define DMA2D_DEFAULT_IRQ_PRIO          ( 15u )
 
 /* ========================== EXPORTED VARIABLES ============================ */
 
@@ -157,7 +161,7 @@ static const uint32_t dma2d_ModeLut[ DMA2D_MODE_CNT ] =
 static const uint32_t dma2d_PixelBitsLut[ DMA2D_COLOR_MODE_CNT ] =
 {
     [DMA2D_COLOR_MODE_ARGB8888] = 32u,
-    [DMA2D_COLOR_MODE_RGB888]   = 24u,
+    [DMA2D_COLOR_MODE_RGB888]   = DMA2D_PIXEL_BITS_24,
     [DMA2D_COLOR_MODE_RGB565]   = 16u,
     [DMA2D_COLOR_MODE_ARGB1555] = 16u,
     [DMA2D_COLOR_MODE_ARGB4444] = 16u,
@@ -203,7 +207,7 @@ dma2d_ModuleVersion_t Dma2D_Get_ModuleVersion( void )
  * \pre   Configuration shall be valid; otherwise \ref DMA2D_REQUEST_ERROR is returned
  *        and nothing is changed.
  *
- * \param dma2dConfig [in]: Pointer to DMA2D configuration, see \ref dma2d_Config_t. Must not be NULL.
+ * \param dma2dConfig [in]: Pointer to DMA2D configuration, see \ref dma2d_Config_t. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -412,7 +416,7 @@ void Dma2D_Task( void )
  * DMA2D peripheral 1, ISR data handling, interrupt priority 15 (lowest), no dead time,
  * no callbacks.
  *
- * \param dma2dConfig [out]: Pointer to configuration structure. Must not be NULL.
+ * \param dma2dConfig [out]: Pointer to configuration structure. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -425,7 +429,7 @@ dma2d_RequestState_t Dma2D_Get_DefaultConfig( dma2d_Config_t * const dma2dConfig
     {
         dma2dConfig->PeriphId             = (dma2d_PeriphId_t)0u;
         dma2dConfig->XferMode             = DMA2D_XFER_MODE_ISR;
-        dma2dConfig->IrqPriority          = 15u;
+        dma2dConfig->IrqPriority          = DMA2D_DEFAULT_IRQ_PRIO;
         dma2dConfig->DeadTimeState        = DMA2D_FUNCTION_INACTIVE;
         dma2dConfig->DeadTime             = 0u;
         dma2dConfig->XferCompleteCallback = DMA2D_NULL_PTR;
@@ -464,7 +468,7 @@ dma2d_RequestState_t Dma2D_Get_DefaultConfig( dma2d_Config_t * const dma2dConfig
  *        Otherwise \ref DMA2D_REQUEST_ERROR is returned and nothing is started.
  *
  * \param periphId    [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param xferRequest [in]: Transfer request, see \ref dma2d_XferRequest_t. Must not be NULL.
+ * \param xferRequest [in]: Transfer request, see \ref dma2d_XferRequest_t. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -648,7 +652,7 @@ dma2d_RequestState_t Dma2D_Set_XferResume( dma2d_PeriphId_t periphId )
  * \brief Returns state of the transfer.
  *
  * \param periphId   [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param xferState [out]: Pointer to store the state (\ref dma2d_XferState_t). Must not be NULL.
+ * \param xferState [out]: Pointer to store the state (\ref dma2d_XferState_t). Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -676,7 +680,7 @@ dma2d_RequestState_t Dma2D_Get_XferState( dma2d_PeriphId_t periphId, dma2d_XferS
  * \brief Returns result of the last transfer / CLUT loading.
  *
  * \param periphId   [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param xferError [out]: Pointer to store the result (\ref dma2d_XferErrorId_t). Must not be NULL.
+ * \param xferError [out]: Pointer to store the result (\ref dma2d_XferErrorId_t). Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -709,13 +713,13 @@ dma2d_RequestState_t Dma2D_Get_XferError( dma2d_PeriphId_t periphId, dma2d_XferE
  * loaded CLUT is used by following transfers with L8 / AL44 / AL88 / L4 layer.
  *
  * \pre   The peripheral shall be initialized, no transfer / CLUT loading shall run, CLUT
- *        address shall not be NULL (32-bit aligned for ARGB8888 entries) and the size shall
+ *        address shall not be DMA2D_NULL_PTR (32-bit aligned for ARGB8888 entries) and the size shall
  *        be 1 - \ref DMA2D_CLUT_SIZE_MAX entries. Otherwise \ref DMA2D_REQUEST_ERROR is
  *        returned and nothing is started.
  *
  * \param periphId   [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
  * \param layer      [in]: Input layer, value from \ref dma2d_Layer_t
- * \param clutConfig [in]: CLUT configuration, see \ref dma2d_ClutConfig_t. Must not be NULL.
+ * \param clutConfig [in]: CLUT configuration, see \ref dma2d_ClutConfig_t. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -734,7 +738,7 @@ dma2d_RequestState_t Dma2D_Set_ClutLoad( dma2d_PeriphId_t periphId, dma2d_Layer_
         ( DMA2D_CLUT_SIZE_MAX     >= clutConfig->Size        ) &&
         ( DMA2D_NULL_PTR          != clutConfig->Address     )    )
     {
-        uint32_t entryBits = 24u;
+        uint32_t entryBits = DMA2D_PIXEL_BITS_24;
 
         if( DMA2D_CLUT_COLOR_MODE_ARGB8888 == clutConfig->ColorMode )
         {
@@ -742,7 +746,7 @@ dma2d_RequestState_t Dma2D_Set_ClutLoad( dma2d_PeriphId_t periphId, dma2d_Layer_
         }
         else
         {
-            entryBits = 24u;
+            entryBits = DMA2D_PIXEL_BITS_24;
         }
 
         retState = Dma2D_Check_Aligned( clutConfig->Address, entryBits );
@@ -793,7 +797,7 @@ dma2d_RequestState_t Dma2D_Set_ClutLoad( dma2d_PeriphId_t periphId, dma2d_Layer_
  *
  * \param periphId   [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
  * \param loadState [out]: Pointer to store the state, \ref DMA2D_FUNCTION_ACTIVE while the
- *                         loading runs. Must not be NULL.
+ *                         loading runs. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -883,8 +887,8 @@ dma2d_RequestState_t Dma2D_Set_LineWatermarkInactive( dma2d_PeriphId_t periphId 
  * \brief Returns line watermark configuration.
  *
  * \param periphId        [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param watermarkState [out]: Pointer to store the state of the watermark. Must not be NULL.
- * \param lineNumber     [out]: Pointer to store the line number (LWR). Must not be NULL.
+ * \param watermarkState [out]: Pointer to store the state of the watermark. Must not be DMA2D_NULL_PTR.
+ * \param lineNumber     [out]: Pointer to store the line number (LWR). Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -957,8 +961,8 @@ dma2d_RequestState_t Dma2D_Set_DeadTime( dma2d_PeriphId_t periphId, dma2d_Functi
  * \brief Returns dead time configuration.
  *
  * \param periphId       [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param deadTimeState [out]: Pointer to store the state of the dead time. Must not be NULL.
- * \param deadTime      [out]: Pointer to store the dead time. Must not be NULL.
+ * \param deadTimeState [out]: Pointer to store the state of the dead time. Must not be DMA2D_NULL_PTR.
+ * \param deadTime      [out]: Pointer to store the dead time. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -1033,7 +1037,7 @@ dma2d_RequestState_t Dma2D_Set_IrqPriority( dma2d_PeriphId_t periphId, dma2d_Irq
  * \brief Returns priority of DMA2D interrupt.
  *
  * \param periphId [in]: DMA2D peripheral identification, value from \ref dma2d_PeriphId_t
- * \param irqPrio [out]: Pointer to store the interrupt priority. Must not be NULL.
+ * \param irqPrio [out]: Pointer to store the interrupt priority. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
@@ -1072,7 +1076,7 @@ dma2d_RequestState_t Dma2D_Get_IrqPriority( dma2d_PeriphId_t periphId, dma2d_Irq
  *        calculation of the application).
  *
  * \param colorMode  [in]: Color mode, value from \ref dma2d_ColorMode_t
- * \param pixelBits [out]: Pointer to store the count of bits per pixel. Must not be NULL.
+ * \param pixelBits [out]: Pointer to store the count of bits per pixel. Must not be DMA2D_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DMA2D_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DMA2D_REQUEST_ERROR.
