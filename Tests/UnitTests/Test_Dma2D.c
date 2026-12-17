@@ -121,7 +121,7 @@ void setUp( void )
 
     TEST_ASSERT_EQUAL( REGMEM_REQUEST_OK, RegMem_Reset() );
 
-    utDma2D_Isr          = NULL;
+    utDma2D_Isr          = DMA2D_NULL_PTR;
     utDma2D_NvicOffCnt   = 0u;
     utDma2D_NvicOffState = NVIC_REQUEST_OK;
     utDma2D_CompleteCnt  = 0u;
@@ -161,7 +161,7 @@ void Ut_Dma2D_Get_ModuleVersion_ReturnsVersion( void )
  *
  * \par Expected results
  * - Peripheral 1, ISR data handling, priority 15, no dead time, no callbacks.
- * - NULL pointer: DMA2D_REQUEST_ERROR.
+ * - DMA2D_NULL_PTR pointer: DMA2D_REQUEST_ERROR.
  */
 void Ut_Dma2D_Get_DefaultConfig_FillsDefaults( void )
 {
@@ -181,14 +181,14 @@ void Ut_Dma2D_Get_DefaultConfig_FillsDefaults( void )
     TEST_ASSERT_NULL( config.WatermarkCallback );
     TEST_ASSERT_NULL( config.ErrorCallback );
 
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_DefaultConfig( NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_DefaultConfig( DMA2D_NULL_PTR ) );
 }
 
 
 /**
  * \brief   Dma2D_Init() rejects invalid configuration without any access.
  *
- * \details NULL, invalid peripheral, data handling mode and dead time state.
+ * \details DMA2D_NULL_PTR, invalid peripheral, data handling mode and dead time state.
  *
  * \par Expected results
  * - DMA2D_REQUEST_ERROR, no RCC / NVIC call (strict mocks), AMTCR not written.
@@ -197,7 +197,7 @@ void Ut_Dma2D_Init_InvalidConfig_ReturnsErrorWithoutAccess( void )
 {
     dma2d_Config_t config;
 
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Init( NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Init( DMA2D_NULL_PTR ) );
 
     config = Ut_Dma2D_Get_Config( DMA2D_XFER_MODE_ISR ); config.PeriphId      = DMA2D_PERIPH_CNT;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Init( &config ) );
@@ -231,7 +231,7 @@ void Ut_Dma2D_Init_IsrMode_ClockAndInterruptEnabled( void )
     Rcc_Set_PeriphActive_ExpectAndReturn( UT_DMA2D_RCC, RCC_REQUEST_OK );
     Rcc_Set_ResetActive_ExpectAndReturn( UT_DMA2D_RCC, RCC_REQUEST_OK );
     Rcc_Set_ResetInactive_ExpectAndReturn( UT_DMA2D_RCC, RCC_REQUEST_OK );
-    Nvic_Set_PeriphIrq_Handler_ExpectAndReturn( UT_DMA2D_NVIC, NULL, NVIC_REQUEST_OK );
+    Nvic_Set_PeriphIrq_Handler_ExpectAndReturn( UT_DMA2D_NVIC, DMA2D_NULL_PTR, NVIC_REQUEST_OK );
     Nvic_Set_PeriphIrq_Handler_IgnoreArg_irqHandler();
     Nvic_Set_PeriphIrq_Handler_AddCallback( Ut_Dma2D_NvicHandlerStub );
     Nvic_Set_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, UT_DMA2D_PRIO, NVIC_REQUEST_OK );
@@ -289,7 +289,7 @@ void Ut_Dma2D_Init_RccOrNvicError_NotInitialized( void )
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
 
     Ut_Dma2D_Ignore_PeriphMocks();
-    Nvic_Set_PeriphIrq_Handler_Stub( NULL );
+    Nvic_Set_PeriphIrq_Handler_Stub( DMA2D_NULL_PTR );
     Nvic_Set_PeriphIrq_Handler_IgnoreAndReturn( NVIC_REQUEST_ERROR );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Init( &config ) );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
@@ -472,7 +472,7 @@ void Ut_Dma2D_Xfer_M2M_ColorModesMustMatch( void )
 /**
  * \brief   Invalid transfer requests are refused without start.
  *
- * \details NULL request, invalid mode, no output, output without address, input-only output
+ * \details DMA2D_NULL_PTR request, invalid mode, no output, output without address, input-only output
  *          color mode, 0 / too many pixels per line, 0 lines, line offset too big,
  *          misaligned ARGB8888 / RGB565 output, PFC without foreground, foreground without
  *          address / with invalid color / alpha mode / misaligned, blending without
@@ -490,15 +490,15 @@ void Ut_Dma2D_Xfer_InvalidRequest_ReturnsErrorWithoutStart( void )
 
     Ut_Dma2D_Init( DMA2D_XFER_MODE_ISR );
 
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, DMA2D_NULL_PTR ) );
     request.Mode = DMA2D_MODE_CNT;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     request.Mode = DMA2D_MODE_M2M_PFC;
-    request.Output = NULL;
+    request.Output = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     request.Output = &output;
 
-    output.Address = NULL;
+    output.Address = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     output = Ut_Dma2D_Get_Output( DMA2D_COLOR_MODE_L8 );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
@@ -516,10 +516,10 @@ void Ut_Dma2D_Xfer_InvalidRequest_ReturnsErrorWithoutStart( void )
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     output = Ut_Dma2D_Get_Output( DMA2D_COLOR_MODE_ARGB8888 );
 
-    request.Foreground = NULL;
+    request.Foreground = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     request.Foreground = &foreground;
-    foreground.Address = NULL;
+    foreground.Address = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     foreground = Ut_Dma2D_Get_Layer( DMA2D_COLOR_MODE_CNT, UT_DMA2D_FG_OFFSET );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
@@ -532,7 +532,7 @@ void Ut_Dma2D_Xfer_InvalidRequest_ReturnsErrorWithoutStart( void )
     foreground = Ut_Dma2D_Get_Layer( DMA2D_COLOR_MODE_RGB565, UT_DMA2D_FG_OFFSET );
 
     request.Mode       = DMA2D_MODE_M2M_BLEND;
-    request.Background = NULL;
+    request.Background = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
 
     TEST_ASSERT_EQUAL_HEX32( 0u, UT_DMA2D_REG->CR );
@@ -671,7 +671,7 @@ void Ut_Dma2D_Watermark_ReportedDuringTransfer( void )
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_OK, Dma2D_Set_XferStart( UT_DMA2D_PERIPH, &request ) );
     TEST_ASSERT_EQUAL_HEX32( 0u, UT_DMA2D_REG->CR & DMA2D_CR_TWIE );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_LineWatermarkInactive( UT_DMA2D_PERIPH ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_LineWatermark( UT_DMA2D_PERIPH, NULL, &wmLine ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_LineWatermark( UT_DMA2D_PERIPH, DMA2D_NULL_PTR, &wmLine ) );
 }
 
 /* ======================= ABORT / SUSPEND / RESUME ========================= */
@@ -861,7 +861,7 @@ void Ut_Dma2D_Clut_BackgroundLoadError_Reported( void )
 /**
  * \brief   Invalid CLUT loading requests are refused.
  *
- * \details Invalid layer, NULL configuration / address, size 0 and 257, invalid color mode,
+ * \details Invalid layer, DMA2D_NULL_PTR configuration / address, size 0 and 257, invalid color mode,
  *          misaligned ARGB8888 CLUT, not initialized peripheral.
  *
  * \par Expected results
@@ -876,7 +876,7 @@ void Ut_Dma2D_Clut_InvalidRequest_ReturnsError( void )
     Ut_Dma2D_Init( DMA2D_XFER_MODE_ISR );
 
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_CNT, &clut ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_FOREGROUND, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_FOREGROUND, DMA2D_NULL_PTR ) );
     clut.Size = 0u;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_FOREGROUND, &clut ) );
     clut.Size = DMA2D_CLUT_SIZE_MAX + 1u;
@@ -887,7 +887,7 @@ void Ut_Dma2D_Clut_InvalidRequest_ReturnsError( void )
     clut.ColorMode = DMA2D_CLUT_COLOR_MODE_ARGB8888;
     clut.Address   = REGMEM_SRAM_PTR( uint8_t, UT_DMA2D_CLUT_OFFSET + 2u );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_FOREGROUND, &clut ) );
-    clut.Address   = NULL;
+    clut.Address   = DMA2D_NULL_PTR;
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_ClutLoad( UT_DMA2D_PERIPH, DMA2D_LAYER_FOREGROUND, &clut ) );
 
     TEST_ASSERT_EQUAL_HEX32( 0u, UT_DMA2D_REG->FGCMAR | UT_DMA2D_REG->FGPFCCR );
@@ -966,7 +966,7 @@ void Ut_Dma2D_Task_IsrMode_NotProcessed( void )
  *
  * \par Expected results
  * - Active 200 cycles: AMTCR = 200 << 8 | EN; inactive: EN cleared; getter returns it.
- * - Invalid state / peripheral / NULL: DMA2D_REQUEST_ERROR.
+ * - Invalid state / peripheral / DMA2D_NULL_PTR: DMA2D_REQUEST_ERROR.
  */
 void Ut_Dma2D_Set_DeadTime_RoundTrip( void )
 {
@@ -986,7 +986,7 @@ void Ut_Dma2D_Set_DeadTime_RoundTrip( void )
 
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_DeadTime( UT_DMA2D_PERIPH, (dma2d_FunctionState_t)2u, 5u ) );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_DeadTime( DMA2D_PERIPH_CNT, DMA2D_FUNCTION_ACTIVE, 5u ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_DeadTime( UT_DMA2D_PERIPH, NULL, &deadTime ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_DeadTime( UT_DMA2D_PERIPH, DMA2D_NULL_PTR, &deadTime ) );
 }
 
 
@@ -1004,18 +1004,18 @@ void Ut_Dma2D_IrqPriority_PassedToNvic( void )
     Nvic_Set_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, UT_DMA2D_PRIO, NVIC_REQUEST_OK );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_OK, Dma2D_Set_IrqPriority( UT_DMA2D_PERIPH, UT_DMA2D_PRIO ) );
 
-    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, NULL, NVIC_REQUEST_OK );
+    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, DMA2D_NULL_PTR, NVIC_REQUEST_OK );
     Nvic_Get_PeriphIrq_Prio_IgnoreArg_irqPrio();
     Nvic_Get_PeriphIrq_Prio_ReturnThruPtr_irqPrio( &nvicPrio );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_OK, Dma2D_Get_IrqPriority( UT_DMA2D_PERIPH, &irqPrio ) );
     TEST_ASSERT_EQUAL_UINT32( 3u, irqPrio );
 
-    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, NULL, NVIC_REQUEST_ERROR );
+    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( UT_DMA2D_NVIC, DMA2D_NULL_PTR, NVIC_REQUEST_ERROR );
     Nvic_Get_PeriphIrq_Prio_IgnoreArg_irqPrio();
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_IrqPriority( UT_DMA2D_PERIPH, &irqPrio ) );
 
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_IrqPriority( DMA2D_PERIPH_CNT, UT_DMA2D_PRIO ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_IrqPriority( UT_DMA2D_PERIPH, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_IrqPriority( UT_DMA2D_PERIPH, DMA2D_NULL_PTR ) );
 }
 
 
@@ -1023,7 +1023,7 @@ void Ut_Dma2D_IrqPriority_PassedToNvic( void )
  * \brief   Dma2D_Get_PixelBits() returns the pixel size of every color mode.
  *
  * \par Expected results
- * - 32, 24, 16, 16, 16, 8, 8, 16, 4, 8, 4 bits; invalid mode / NULL rejected.
+ * - 32, 24, 16, 16, 16, 8, 8, 16, 4, 8, 4 bits; invalid mode / DMA2D_NULL_PTR rejected.
  */
 void Ut_Dma2D_Get_PixelBits_AllColorModes( void )
 {
@@ -1037,7 +1037,7 @@ void Ut_Dma2D_Get_PixelBits_AllColorModes( void )
     }
 
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_PixelBits( DMA2D_COLOR_MODE_CNT, &pixelBits ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_PixelBits( DMA2D_COLOR_MODE_RGB565, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_PixelBits( DMA2D_COLOR_MODE_RGB565, DMA2D_NULL_PTR ) );
 }
 
 
@@ -1045,7 +1045,7 @@ void Ut_Dma2D_Get_PixelBits_AllColorModes( void )
  * \brief   State getters reject invalid parameters.
  *
  * \par Expected results
- * - Invalid peripheral or NULL pointer: DMA2D_REQUEST_ERROR.
+ * - Invalid peripheral or DMA2D_NULL_PTR pointer: DMA2D_REQUEST_ERROR.
  */
 void Ut_Dma2D_Getters_InvalidParams_ReturnError( void )
 {
@@ -1054,11 +1054,11 @@ void Ut_Dma2D_Getters_InvalidParams_ReturnError( void )
     dma2d_FunctionState_t clutState;
 
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferState( DMA2D_PERIPH_CNT, &xferState ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferState( UT_DMA2D_PERIPH, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferState( UT_DMA2D_PERIPH, DMA2D_NULL_PTR ) );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferError( DMA2D_PERIPH_CNT, &xferError ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferError( UT_DMA2D_PERIPH, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_XferError( UT_DMA2D_PERIPH, DMA2D_NULL_PTR ) );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_ClutLoadState( DMA2D_PERIPH_CNT, &clutState ) );
-    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_ClutLoadState( UT_DMA2D_PERIPH, NULL ) );
+    TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Get_ClutLoadState( UT_DMA2D_PERIPH, DMA2D_NULL_PTR ) );
     TEST_ASSERT_EQUAL( DMA2D_REQUEST_ERROR, Dma2D_Set_LineWatermark( UT_DMA2D_PERIPH, 1u ) );   /* Not initialized */
 }
 
